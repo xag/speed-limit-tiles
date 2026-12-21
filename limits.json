@@ -1,0 +1,14 @@
+{
+  "highways": ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street", "service", "road"],
+  "no_value": ["", "none", "signals", "variable"],
+  "named": {
+    "walk": 6,
+    "fr:urban": 50, "be:urban": 50, "ch:urban": 50, "it:urban": 50, "es:urban": 50, "de:urban": 50,
+    "fr:rural": 80,
+    "fr:motorway": 130, "it:motorway": 130,
+    "fr:zone30": 30, "de:zone30": 30,
+    "fr:walk": 20
+  },
+  "highway_default": {"motorway": 130, "living_street": 20},
+  "mph_to_kmh": 1.609344
+}

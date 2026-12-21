@@ -1,0 +1,28 @@
+name: build
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+permissions:
+  contents: write
+env:
+  EXTRACT: https://download.geofabrik.de/europe/france-latest.osm.pbf
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium
+      - run: curl -fL -o region.osm.pbf "$EXTRACT"
+      - run: osmium tags-filter region.osm.pbf w/highway -o roads.osm.pbf && rm region.osm.pbf
+      - run: python build.py roads.osm.pbf out
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view data >/dev/null 2>&1 || gh release create data --title "Speed-limit packs" --notes "Road speed limits by 1 degree cell. Data © OpenStreetMap contributors, ODbL."
+          gh release upload data out/*.pack --clobber
+          gh release upload data out/manifest.json --clobber
