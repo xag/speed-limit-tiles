@@ -5,8 +5,6 @@ on:
     - cron: "0 3 * * 1"
 permissions:
   contents: write
-env:
-  EXTRACT: https://download.geofabrik.de/europe
 jobs:
   sources:
     runs-on: ubuntu-latest
@@ -33,7 +31,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium numpy scipy pillow scikit-learn geopandas shapely
       - uses: actions/download-artifact@v4
         with: {name: sources, path: data}
-      - run: curl -fL --retry 8 --retry-delay 20 --retry-all-errors -o all.osm.pbf "$EXTRACT/france/${{ matrix.region }}-latest.osm.pbf"
+      - run: sh extract.sh "france/${{ matrix.region }}" all.osm.pbf
       - run: osmium tags-filter all.osm.pbf w/highway wr/landuse=residential n/place=city,town,village,hamlet -o "${{ matrix.region }}.osm.pbf" && rm all.osm.pbf
       - run: mkdir -p limits && python limites.py "${{ matrix.region }}.osm.pbf" data "limits/${{ matrix.region }}.npz" --measure > "limits/${{ matrix.region }}.txt" && cat limits/*.txt
       - uses: actions/upload-artifact@v4
@@ -50,7 +48,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: "limits-*", path: limits, merge-multiple: true}
       - run: cat limits/*.txt
-      - run: curl -fL --retry 8 --retry-delay 20 --retry-all-errors -o region.osm.pbf "$EXTRACT/france-latest.osm.pbf"
+      - run: sh extract.sh france region.osm.pbf
       - run: osmium tags-filter region.osm.pbf w/highway -o roads.osm.pbf && rm region.osm.pbf
       - run: python build.py roads.osm.pbf out limits
       - name: publish
