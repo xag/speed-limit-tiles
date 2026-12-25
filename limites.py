@@ -26,7 +26,11 @@ import numpy as np
 HERE = Path(__file__).parent
 RULES = json.loads((HERE / "limits.json").read_text(encoding="utf-8"))
 SOURCES = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))
-AT_90 = json.loads((HERE / "departements.json").read_text(encoding="utf-8"))["at_90"]
+DEPARTMENTS = json.loads((HERE / "departements.json").read_text(encoding="utf-8"))
+AT_90 = dict(DEPARTMENTS["at_90"])
+for day, new in sorted(DEPARTMENTS["from"].items()):
+    if time.strftime("%Y-%m-%d") >= day:
+        AT_90.update(new)
 CLASSES = [c for c in RULES["highways"] if c not in ("service", "road")]
 CLASS = {c: i for i, c in enumerate(CLASSES)}
 TAGS = ("maxspeed", "maxspeed:forward", "maxspeed:backward", "oneway", "junction", "name", "ref", "lanes", "lit",
