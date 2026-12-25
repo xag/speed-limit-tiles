@@ -1,0 +1,4 @@
+{
+  "comment": "Share of the departmental road network at 90 km/h, in percent; a department not listed is at 80. Source: Ligue de défense des conducteurs, 15 July 2026, published by L'argus (https://www.largus.fr/actualite-automobile/la-carte-de-france-des-departements-qui-repassent-a-90-kmh-10488403.html). Isère goes to 100 on 1 January 2027.",
+  "at_90": {"03": 100, "04": 4, "05": 15, "07": 100, "10": 5, "12": 100, "14": 8, "15": 100, "16": 9, "17": 4, "18": 7, "19": 100, "21": 20, "23": 100, "24": 6, "25": 28, "27": 100, "28": 4, "32": 16, "34": 7, "36": 4, "37": 9, "38": 4, "39": 10, "41": 10, "43": 3, "45": 15, "48": 87, "49": 10, "51": 13, "52": 20, "53": 6, "55": 28, "56": 9, "58": 9, "61": 35, "63": 100, "65": 8, "67": 2, "68": 1, "70": 13, "71": 3, "72": 19, "77": 26, "79": 6, "81": 25, "82": 2, "83": 6, "86": 4, "87": 11, "88": 7, "89": 31}
+}

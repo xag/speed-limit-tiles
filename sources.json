@@ -1,0 +1,22 @@
+{
+  "signs": {
+    "url": "https://static.data.gouv.fr/resources/donnees-de-signalisation-routiere-determinant-la-vitesse-maximale-autorisee/20260311-162358/signalisation-vma-112025.zip",
+    "page": "https://www.data.gouv.fr/datasets/donnees-de-signalisation-routiere-determinant-la-vitesse-maximale-autorisee",
+    "by": "Délégation à la sécurité routière, November 2025, 86 departments",
+    "only_some_vehicles": ["M4a", "M4b", "M4c", "M4f", "M4g", "M4k", "M4l", "M4m", "M4w", "M4x"],
+    "elsewhere": ["M1", "M3a"]
+  },
+  "departments": {
+    "url": "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/latest/geojson/departements-100m.geojson"
+  },
+  "files": [
+    {"name": "ain", "url": "https://departement-ain.opendata.arcgis.com/api/download/v1/items/916108867f754c0bb78bacddaa12b179/geojson?layers=15", "ext": "geojson", "forward": "sens_croissant_pr", "backward": "sens_decroissant_pr"},
+    {"name": "alpes-maritimes", "url": "https://www.datasud.fr/fr/dataset/datasets/3904/resource/6742/download/", "ext": "gpkg", "limit": "limitation", "direction": "sens", "forward_is": "CROISSANT", "backward_is": "DECROISSANT"},
+    {"name": "charente-maritime", "url": "https://static.data.gouv.fr/resources/limitation-de-vitesse-routes-departementales/8127d152-b6e2-4b29-9c27-8a9b2f1b0f25/20261224-112027/limitation-de-vitesse.geojson", "ext": "geojson", "limit": "LIMITE_VITESSE"},
+    {"name": "lozere", "url": "https://static.data.gouv.fr/resources/limitations-de-vitesse/20260216-141609/vitesse-cd48.gpkg", "ext": "gpkg", "layer": "vitesse_cd48", "limit": "vitesse", "direction": "lateralite", "forward_is": "Croissant", "backward_is": "Décroissant"},
+    {"name": "mayenne", "url": "https://data.lamayenne.fr/api/explore/v2.1/catalog/datasets/225300011_limitations-vitesse-routes-departementales/exports/geojson", "ext": "geojson", "limit": "vitesse", "words": {"Zone 30": 30, "Zone de rencontre": 20}},
+    {"name": "nantes", "url": "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_limitations-vitesse-nantes-metropole/exports/geojson", "ext": "geojson", "limit": "vitesse"},
+    {"name": "tours", "url": "https://data.tours-metropole.fr/api/explore/v2.1/catalog/datasets/limitation-vitesse-tours-metropole-val-de-loire/exports/geojson", "ext": "geojson", "limit": "vitesse_max"},
+    {"name": "cannes", "url": "https://data.cannes.fr/api/explore/v2.1/catalog/datasets/limitation-de-vitesse-voies/exports/geojson", "ext": "geojson", "limit": "type", "words": {"ZONE30": 30, "LIMITE A 30": 30, "ZONE 20 DE RENCONTRE": 20}}
+  ]
+}

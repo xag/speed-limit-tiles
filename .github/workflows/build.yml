@@ -6,23 +6,55 @@ on:
 permissions:
   contents: write
 env:
-  EXTRACT: https://download.geofabrik.de/europe/france-latest.osm.pbf
+  EXTRACT: https://download.geofabrik.de/europe
 jobs:
-  build:
+  sources:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium
-      - run: curl -fL -o region.osm.pbf "$EXTRACT"
+        with: {python-version: "3.12"}
+      - run: python fetch.py data
+      - uses: actions/upload-artifact@v4
+        with: {name: sources, path: data, retention-days: 7}
+
+  limits:
+    needs: sources
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        region: [alsace, aquitaine, auvergne, basse-normandie, bourgogne, bretagne, centre, champagne-ardenne, corse, franche-comte, haute-normandie, ile-de-france, languedoc-roussillon, limousin, lorraine, midi-pyrenees, nord-pas-de-calais, pays-de-la-loire, picardie, poitou-charentes, provence-alpes-cote-d-azur, rhone-alpes]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium numpy scipy pillow scikit-learn geopandas shapely
+      - uses: actions/download-artifact@v4
+        with: {name: sources, path: data}
+      - run: curl -fL --retry 5 -o all.osm.pbf "$EXTRACT/france/${{ matrix.region }}-latest.osm.pbf"
+      - run: osmium tags-filter all.osm.pbf w/highway wr/landuse=residential n/place=city,town,village,hamlet -o "${{ matrix.region }}.osm.pbf" && rm all.osm.pbf
+      - run: mkdir -p limits && python limites.py "${{ matrix.region }}.osm.pbf" data "limits/${{ matrix.region }}.npz" --measure > "limits/${{ matrix.region }}.txt" && cat limits/*.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "limits-${{ matrix.region }}", path: limits, retention-days: 30}
+
+  packs:
+    needs: limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium numpy
+      - uses: actions/download-artifact@v4
+        with: {pattern: "limits-*", path: limits, merge-multiple: true}
+      - run: cat limits/*.txt
+      - run: curl -fL --retry 5 -o region.osm.pbf "$EXTRACT/france-latest.osm.pbf"
       - run: osmium tags-filter region.osm.pbf w/highway -o roads.osm.pbf && rm region.osm.pbf
-      - run: python build.py roads.osm.pbf out
+      - run: python build.py roads.osm.pbf out limits
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view data >/dev/null 2>&1 || gh release create data --title "Speed-limit packs" --notes "Road speed limits by 1 degree cell. Data © OpenStreetMap contributors, ODbL."
-          gh release upload data out/*.pack --clobber
-          gh release upload data out/manifest.json --clobber
+          gh release view data2 >/dev/null 2>&1 || gh release create data2 --title "Speed-limit packs" --notes "Road speed limits by 1 degree cell, format SPD2. Data © OpenStreetMap contributors, ODbL; Délégation à la sécurité routière, departments and cities, Licence Ouverte 2.0."
+          gh release upload data2 out/*.pack --clobber
+          gh release upload data2 out/manifest.json --clobber
