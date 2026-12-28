@@ -36,6 +36,6 @@ Tried and left out: the signs detected on Panoramax street photos. They changed 
 - `fetch.py`, `sources.json`: the published sources. The State's sign file is a new resource each year: its address changes in `sources.json`.
 - `departements.json`: the departments back at 90 km/h.
 - `limits.json`: the road classes kept and how a `maxspeed` tag becomes km/h.
-- Assets: `https://github.com/xag/speed-limit-tiles/releases/download/data2/<lat>_<lon>.pack` and `.../manifest.json`. The release tagged `data` holds the last packs of the former format, for the clients that read it.
+- Assets: `https://github.com/xag/speed-limit-tiles/releases/download/data2/<lat>_<lon>.pack` and `.../manifest.json`. The same files are on GitHub Pages, for web pages, which a browser does not let read a release's files: `https://xag.github.io/speed-limit-tiles/data2/<lat>_<lon>.pack` and `.../manifest.json`. The release tagged `data` holds the last packs of the former format, for the clients that read it.
 
 Data © OpenStreetMap contributors, under the Open Database License. Signs: ministère de l'Intérieur, Délégation à la sécurité routière. Limits published by the departments of Ain, Alpes-Maritimes, Charente-Maritime, Lozère and Mayenne, Nantes Métropole, Tours Métropole and Cannes. All under Licence Ouverte 2.0.
