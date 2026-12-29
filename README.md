@@ -32,7 +32,7 @@ Tried and left out: the signs detected on Panoramax street photos. They changed 
 ## Files
 
 - `limites.py`: the limits of one region, and their measure (`--measure`).
-- `build.py`: the packs, and their format (in its docstring).
+- `build.py`: the packs, and their format (in its docstring). A road of a built-up area also carries the name of its commune, from OpenStreetMap's administrative boundaries.
 - `fetch.py`, `sources.json`: the published sources. The State's sign file is a new resource each year: its address changes in `sources.json`.
 - `departements.json`: the departments back at 90 km/h.
 - `limits.json`: the road classes kept and how a `maxspeed` tag becomes km/h.
