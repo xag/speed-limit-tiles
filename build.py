@@ -1,9 +1,9 @@
 """Build speed-limit packs from an OpenStreetMap extract and the limits computed per region (limites.py).
 
-    python build.py roads.osm.pbf out/ limits/ communes.osm.pbf
+    python build.py roads.osm.pbf out/ limits/
 
 `limits/` holds one .npz per region: pieces of ways with a limit in each direction. A way found in none of them takes
-the limit written in OpenStreetMap. `communes.osm.pbf` holds the administrative boundaries of level 8.
+the limit written in OpenStreetMap.
 
 One pack per 1 degree cell, named <lat>_<lon>.pack (the floors of the cell's
 south-west corner), and a manifest.json with each pack's size and SHA-256.
@@ -22,13 +22,9 @@ Pack format (big-endian):
                       varint   node count
                       zigzag varints: lat, lon of the first node in 1e-5 degree,
                       then the differences from the previous node
-                  varint nTowns, then per name: varint byte length, UTF-8
-                  per way, in the same order: varint, 0 = not in a built-up area, else 1 + the index of its commune's name
 A way is written to every sub-tile its bounding box, widened by MARGIN, touches,
 so the sub-tile holding a point holds every way within MARGIN of it. A way whose limit
-changes along it is written as several. A way counts as in a built-up area when one of its limits is known and is 50 km/h
-or less: the estimate already follows the built-up areas. The towns came after the first SPD2 packs: a reader that does
-not know them stops before them, and a blob that ends after the ways has none.
+changes along it is written as several.
 
 "SPD1", the format before (release tag "data"), has one limit byte per way and no flags.
 """
@@ -38,19 +34,16 @@ import json
 import math
 import struct
 import sys
-from array import array
 from pathlib import Path
 
 import numpy as np
 import osmium
-import shapely
 
 from limites import oneway, written
 
 RULES = json.loads((Path(__file__).parent / "limits.json").read_text(encoding="utf-8"))
 HIGHWAYS = set(RULES["highways"])
 MARGIN = 0.0006  # degrees, about 65 m
-TOWN_KMH = 50    # above it, a road is not in a built-up area
 
 
 def varint(n):
@@ -101,38 +94,11 @@ def cut(pts, parts):
     return out
 
 
-class Communes(osmium.SimpleHandler):
-    """The name and outline of each commune."""
-    def __init__(self):
-        super().__init__()
-        self.names, self.shapes = [], []
-        self.wkb = osmium.geom.WKBFactory()
-
-    def area(self, a):
-        if a.tags.get("admin_level") == "8" and a.tags.get("boundary") == "administrative" and a.tags.get("name"):
-            try:
-                self.shapes.append(shapely.from_wkb(self.wkb.create_multipolygon(a)))
-                self.names.append(a.tags["name"])
-            except RuntimeError:                      # an outline cut by the edge of the extract
-                pass
-
-    def at(self, lons, lats):
-        """The commune of each point, as an index into `names`; -1 where none is known."""
-        out = np.full(len(lons), -1)
-        if self.shapes:
-            tree = shapely.STRtree(self.shapes)
-            for i in range(0, len(lons), 500_000):
-                point, shape = tree.query(shapely.points(lons[i:i + 500_000], lats[i:i + 500_000]), predicate="intersects")
-                out[i + point] = shape
-        return out
-
-
 class Roads(osmium.SimpleHandler):
     def __init__(self, limits):
         super().__init__()
         self.limits = limits
-        self.tiles = {}  # (cell_lat, cell_lon, index) -> [names dict, ways bytearray, the place in `spots` of each way, or 0]
-        self.spots = array("d", [0, 0])  # lon, lat of the middle of each way of a built-up area, from 1
+        self.tiles = {}  # (cell_lat, cell_lon, index) -> [names dict, ways bytearray, count]
 
     def way(self, w):
         if w.tags.get("highway") not in HIGHWAYS:
@@ -152,14 +118,9 @@ class Roads(osmium.SimpleHandler):
             parts = [(0, 1, 0 if one < 0 else along, 0 if one > 0 else against, 0)]
         name = tags.get("name") or tags.get("ref") or ""
         for piece, along, against, flags in cut(pts, parts):
-            spot = 0
-            if 0 < min(along or 255, against or 255) <= TOWN_KMH:
-                spot = len(self.spots) // 2
-                y, x = pts_middle(piece)
-                self.spots.extend((x / 1e5, y / 1e5))
-            self.write(piece, bytes([along, against, flags | (4 if one else 0)]), name, spot)
+            self.write(piece, bytes([along, against, flags | (4 if one else 0)]), name)
 
-    def write(self, pts, limit, name, spot):
+    def write(self, pts, limit, name):
         geom = bytearray(varint(len(pts)))
         py = px = 0
         for y, x in pts:
@@ -170,47 +131,24 @@ class Roads(osmium.SimpleHandler):
         for i in range(math.floor((min(lats) - MARGIN) * 10), math.floor((max(lats) + MARGIN) * 10) + 1):
             for j in range(math.floor((min(lons) - MARGIN) * 10), math.floor((max(lons) + MARGIN) * 10) + 1):
                 key = (i // 10, j // 10, (i % 10) * 10 + (j % 10))
-                tile = self.tiles.setdefault(key, [{}, bytearray(), array("I")])
+                tile = self.tiles.setdefault(key, [{}, bytearray(), 0])
                 idx = tile[0].setdefault(name, len(tile[0]))
                 tile[1] += limit + varint(idx) + geom
-                tile[2].append(spot)
+                tile[2] += 1
 
 
-def pts_middle(pts):
-    """The middle of the segment in the middle of the way: a point on the road, away from its ends."""
-    i = len(pts) // 2
-    return (pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2
-
-
-def table(names):
-    """varint count, then each name."""
-    out = bytearray(varint(len(names)))
-    for name in names:
-        b = name.encode("utf-8")
-        out += varint(len(b)) + b
-    return out
-
-
-def main(src, out, limits=None, communes=None):
+def main(src, out, limits=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     roads = Roads(computed(limits) if limits else {})
     roads.apply_file(src, locations=True)
-    towns = Communes()
-    if communes:
-        towns.apply_file(communes, locations=True)
-    spots = np.frombuffer(roads.spots).reshape(-1, 2)
-    town = towns.at(spots[:, 0], spots[:, 1])
-    town[0] = -1                                      # the place of the ways outside built-up areas
-    print(f"{len(towns.names)} communes, {len(town) - 1} roads in built-up areas, {(town[1:] < 0).sum()} of them in no known commune")
     cells = {}
-    for (la, lo, idx), (names, ways, of) in roads.tiles.items():
-        blob = table(names) + varint(len(of)) + ways     # insertion order = index order
-        here = {}
-        index = bytearray()
-        for c in town[np.frombuffer(of, np.uint32)].tolist():
-            index += varint(0 if c < 0 else here.setdefault(towns.names[c], len(here)) + 1)
-        blob += table(here) + index
+    for (la, lo, idx), (names, ways, count) in roads.tiles.items():
+        blob = bytearray(varint(len(names)))
+        for name in names:  # insertion order = index order
+            b = name.encode("utf-8")
+            blob += varint(len(b)) + b
+        blob += varint(count) + ways
         cells.setdefault((la, lo), {})[idx] = gzip.compress(bytes(blob), 9, mtime=0)
     packs = {}
     for (la, lo), tiles in sorted(cells.items()):
@@ -230,4 +168,4 @@ def main(src, out, limits=None, communes=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:4])

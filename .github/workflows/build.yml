@@ -44,13 +44,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium numpy shapely
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool && pip install osmium numpy
       - uses: actions/download-artifact@v4
         with: {pattern: "limits-*", path: limits, merge-multiple: true}
       - run: cat limits/*.txt
       - run: sh extract.sh france region.osm.pbf
-      - run: osmium tags-filter region.osm.pbf w/highway -o roads.osm.pbf && osmium tags-filter region.osm.pbf r/admin_level=8 -o communes.osm.pbf && rm region.osm.pbf
-      - run: python build.py roads.osm.pbf out limits communes.osm.pbf
+      - run: osmium tags-filter region.osm.pbf w/highway -o roads.osm.pbf && rm region.osm.pbf
+      - run: python build.py roads.osm.pbf out limits
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
